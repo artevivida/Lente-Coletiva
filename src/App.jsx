@@ -1,25 +1,19 @@
-import React, { useState, useEffect } from "react";
+import React, {
+  useEffect,
+  useState,
+} from "react";
+
 import {
   Camera,
   Sun,
   Moon,
-  Trash2,
-  Heart,
-  MessageCircle,
 } from "lucide-react";
 
 export default function App() {
 
-  /* =========================
-     MODO ESCURO
-  ========================= */
-
-  const [dark, setDark] =
-    useState(false);
-
-  /* =========================
-     CATEGORIAS
-  ========================= */
+  // ==========================================
+  // CATEGORIAS
+  // ==========================================
 
   const categorias = [
     "Todos",
@@ -32,9 +26,12 @@ export default function App() {
     "Outros",
   ];
 
-  /* =========================
-     ESTADOS
-  ========================= */
+  // ==========================================
+  // STATES
+  // ==========================================
+
+  const [darkMode, setDarkMode] =
+    useState(false);
 
   const [categoria, setCategoria] =
     useState("Todos");
@@ -42,11 +39,17 @@ export default function App() {
   const [posts, setPosts] =
     useState([]);
 
+  const [loading, setLoading] =
+    useState(true);
+
   const [abrirModal, setAbrirModal] =
     useState(false);
 
   const [imagem, setImagem] =
     useState(null);
+
+  const [preview, setPreview] =
+    useState("");
 
   const [titulo, setTitulo] =
     useState("");
@@ -57,20 +60,27 @@ export default function App() {
   const [categoriaNova, setCategoriaNova] =
     useState("Natureza");
 
-  /* =========================
-     SALVAR POSTS
-  ========================= */
+  // ==========================================
+  // LOCAL STORAGE
+  // ==========================================
 
   useEffect(() => {
 
-    const salvos =
+    const postsSalvos =
       localStorage.getItem(
         "posts-lente"
       );
 
-    if (salvos) {
-      setPosts(JSON.parse(salvos));
+    if (postsSalvos) {
+
+      setPosts(
+        JSON.parse(postsSalvos)
+      );
     }
+
+    setTimeout(() => {
+      setLoading(false);
+    }, 1200);
 
   }, []);
 
@@ -83,9 +93,9 @@ export default function App() {
 
   }, [posts]);
 
-  /* =========================
-     PUBLICAR FOTO
-  ========================= */
+  // ==========================================
+  // PUBLICAR FOTO
+  // ==========================================
 
   function enviarFoto() {
 
@@ -100,12 +110,7 @@ export default function App() {
 
     const nova = {
 
-      id: Date.now(),
-
-      imagem:
-        URL.createObjectURL(
-          imagem
-        ),
+      imagem: preview,
 
       titulo,
 
@@ -113,8 +118,6 @@ export default function App() {
 
       categoria:
         categoriaNova,
-
-      likes: 0,
     };
 
     setPosts([
@@ -126,60 +129,48 @@ export default function App() {
 
     setImagem(null);
 
+    setPreview("");
+
     setTitulo("");
 
     setNome("");
   }
 
-  /* =========================
-     APAGAR POST
-  ========================= */
+  // ==========================================
+  // PREVIEW IMAGEM
+  // ==========================================
 
-  function apagarPost(id) {
+  function pegarImagem(e) {
 
-    const confirmar =
-      confirm(
-        "Deseja apagar esta postagem?"
-      );
+    const file =
+      e.target.files[0];
 
-    if (!confirmar) return;
+    if (!file) return;
+
+    setImagem(file);
+
+    setPreview(
+      URL.createObjectURL(file)
+    );
+  }
+
+  // ==========================================
+  // APAGAR POST
+  // ==========================================
+
+  function apagarPost(index) {
 
     const novosPosts =
       posts.filter(
-        (post) =>
-          post.id !== id
+        (_, i) => i !== index
       );
 
     setPosts(novosPosts);
   }
 
-  /* =========================
-     CURTIR POST
-  ========================= */
-
-  function curtirPost(id) {
-
-    const novosPosts =
-      posts.map((post) => {
-
-        if (post.id === id) {
-
-          return {
-            ...post,
-            likes:
-              post.likes + 1,
-          };
-        }
-
-        return post;
-      });
-
-    setPosts(novosPosts);
-  }
-
-  /* =========================
-     FILTRO
-  ========================= */
+  // ==========================================
+  // FILTRO
+  // ==========================================
 
   const postsFiltrados =
     categoria === "Todos"
@@ -190,33 +181,37 @@ export default function App() {
             categoria
         );
 
+  // ==========================================
+  // HTML
+  // ==========================================
+
   return (
 
     <div
-      className={`min-h-screen transition
+      className={`min-h-screen transition-all duration-500
 
       ${
-        dark
-          ? "bg-black text-white"
+        darkMode
+          ? "bg-[#0a0a0a] text-white"
           : "bg-[#f5f5f5] text-black"
       }
       `}
     >
 
-      {/* =========================
-         NAVBAR
-      ========================= */}
+      {/* ==========================================
+          NAVBAR
+      ========================================== */}
 
-      <header
-        className={`w-full px-6 py-4 flex items-center justify-between sticky top-0 z-40 border-b
+      <header className={`sticky top-0 z-50 border-b px-6 py-4 flex items-center justify-between backdrop-blur-xl
 
-        ${
-          dark
-            ? "bg-zinc-950 border-zinc-800"
-            : "bg-white border-zinc-200"
-        }
-        `}
-      >
+      ${
+        darkMode
+          ? "bg-black/70 border-zinc-800"
+          : "bg-white/70 border-zinc-200"
+      }
+      `}>
+
+        {/* LOGO */}
 
         <div className="flex items-center gap-4">
 
@@ -228,22 +223,13 @@ export default function App() {
 
           <div>
 
-            <h1 className="text-3xl font-black">
+            <h1 className="text-2xl md:text-3xl font-black">
 
               Lente Coletiva
 
             </h1>
 
-            <p
-              className={`italic text-sm
-
-              ${
-                dark
-                  ? "text-zinc-400"
-                  : "text-zinc-500"
-              }
-              `}
-            >
+            <p className="text-zinc-500 italic text-sm">
 
               revista colaborativa
 
@@ -253,35 +239,37 @@ export default function App() {
 
         </div>
 
+        {/* BOTÕES */}
+
         <div className="flex items-center gap-4">
 
-          {/* BOTÃO DARK MODE */}
+          {/* DARK MODE */}
 
           <button
 
             onClick={() =>
-              setDark(!dark)
+              setDarkMode(!darkMode)
             }
 
-            className={`w-12 h-12 rounded-full border flex items-center justify-center
+            className={`w-12 h-12 rounded-full border flex items-center justify-center transition
 
             ${
-              dark
+              darkMode
                 ? "bg-zinc-900 border-zinc-700"
-                : "bg-white"
+                : "bg-white border-zinc-300"
             }
             `}
           >
 
-            {dark ? (
-              <Moon size={20} />
-            ) : (
+            {darkMode ? (
               <Sun size={20} />
+            ) : (
+              <Moon size={20} />
             )}
 
           </button>
 
-          {/* BOTÃO PUBLICAR */}
+          {/* PUBLICAR */}
 
           <button
 
@@ -289,12 +277,14 @@ export default function App() {
               setAbrirModal(true)
             }
 
-            className="bg-black hover:scale-105 transition text-white px-8 py-4 rounded-full font-bold flex items-center gap-3"
+            className="bg-black text-white px-5 md:px-8 py-4 rounded-full font-bold flex items-center gap-3 hover:scale-105 transition"
           >
 
             <Camera size={18} />
 
-            Publicar foto
+            <span className="hidden md:block">
+              Publicar foto
+            </span>
 
           </button>
 
@@ -302,21 +292,35 @@ export default function App() {
 
       </header>
 
-      {/* =========================
-         HERO
-      ========================= */}
+      {/* ==========================================
+          HERO
+      ========================================== */}
 
       <section className="relative overflow-hidden">
 
-        <div className="relative max-w-6xl mx-auto px-6 py-28 text-center">
+        {/* FORMAS */}
 
-          <p className="uppercase tracking-[0.4em] text-sm mb-6">
+        <div className="absolute inset-0 opacity-20">
+
+          <div className="absolute top-20 left-20 w-60 h-60 border rounded-full" />
+
+          <div className="absolute bottom-20 right-20 w-96 h-96 border rounded-full" />
+
+          <div className="absolute top-40 right-60 w-20 h-20 border rotate-45" />
+
+        </div>
+
+        {/* TEXTO */}
+
+        <div className="relative max-w-6xl mx-auto px-6 py-24 md:py-32 text-center">
+
+          <p className="uppercase tracking-[0.4em] text-sm mb-6 text-zinc-500">
 
             revista colaborativa
 
           </p>
 
-          <h1 className="text-7xl font-black mb-6">
+          <h1 className="text-5xl md:text-7xl font-black mb-6">
 
             Lente{" "}
 
@@ -328,18 +332,17 @@ export default function App() {
 
           </h1>
 
-          <p
-            className={`text-3xl max-w-4xl mx-auto leading-relaxed
+          <p className={`text-xl md:text-3xl max-w-4xl mx-auto leading-relaxed
 
-            ${
-              dark
-                ? "text-zinc-400"
-                : "text-zinc-600"
-            }
-            `}
-          >
+          ${
+            darkMode
+              ? "text-zinc-400"
+              : "text-zinc-600"
+          }
+          `}>
 
             Um espaço aberto para todos compartilharem seus olhares.
+            Envie sua foto e faça parte da nossa revista.
 
           </p>
 
@@ -349,7 +352,7 @@ export default function App() {
               setAbrirModal(true)
             }
 
-            className="mt-14 bg-black text-white px-12 py-5 rounded-full text-2xl font-bold hover:scale-105 transition flex items-center gap-4 mx-auto"
+            className="mt-12 bg-black text-white px-10 py-5 rounded-full text-lg md:text-2xl font-bold hover:scale-105 transition flex items-center gap-4 mx-auto"
           >
 
             <Camera size={24} />
@@ -358,18 +361,9 @@ export default function App() {
 
           </button>
 
-          <p
-            className={`mt-8
+          <p className="mt-8 text-zinc-500">
 
-            ${
-              dark
-                ? "text-zinc-400"
-                : "text-zinc-500"
-            }
-            `}
-          >
-
-            {posts.length} fotos publicadas
+            {posts.length} fotos publicadas pela comunidade
 
           </p>
 
@@ -377,20 +371,18 @@ export default function App() {
 
       </section>
 
-      {/* =========================
-         CATEGORIAS
-      ========================= */}
+      {/* ==========================================
+          CATEGORIAS
+      ========================================== */}
 
-      <div
-        className={`sticky top-[88px] z-30 px-6 py-5 border-y
+      <div className={`sticky top-[88px] z-30 border-y px-6 py-5
 
-        ${
-          dark
-            ? "bg-black border-zinc-800"
-            : "bg-[#f5f5f5]"
-        }
-        `}
-      >
+      ${
+        darkMode
+          ? "bg-[#0a0a0a] border-zinc-800"
+          : "bg-[#f5f5f5] border-zinc-200"
+      }
+      `}>
 
         <div className="flex gap-4 overflow-auto">
 
@@ -403,18 +395,18 @@ export default function App() {
                 setCategoria(cat)
               }
 
-              className={`px-8 py-4 rounded-full font-bold whitespace-nowrap transition
+              className={`px-6 py-3 rounded-full font-bold whitespace-nowrap transition
 
               ${
                 categoria === cat
 
                 ? "bg-black text-white"
 
-                : dark
+                : darkMode
 
-                ? "bg-zinc-900 text-zinc-300"
+                ? "bg-zinc-900 text-zinc-300 hover:bg-zinc-800"
 
-                : "bg-zinc-200 text-zinc-700"
+                : "bg-zinc-200 text-zinc-700 hover:bg-zinc-300"
               }
               `}
             >
@@ -429,24 +421,49 @@ export default function App() {
 
       </div>
 
-      {/* =========================
-         POSTS
-      ========================= */}
+      {/* ==========================================
+          POSTS
+      ========================================== */}
 
       <section className="max-w-7xl mx-auto p-6">
 
-        {postsFiltrados.length === 0 ? (
+        {/* LOADING */}
 
-          <div
-            className={`h-[500px] flex flex-col items-center justify-center text-center border-2 border-dashed rounded-[40px]
+        {loading ? (
 
-            ${
-              dark
-                ? "border-zinc-700 bg-zinc-950"
-                : "border-zinc-300 bg-white"
-            }
-            `}
-          >
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+
+            {[1,2,3].map((item) => (
+
+              <div
+                key={item}
+
+                className={`h-[420px] rounded-[35px] animate-pulse
+
+                ${
+                  darkMode
+                    ? "bg-zinc-900"
+                    : "bg-zinc-200"
+                }
+                `}
+              />
+
+            ))}
+
+          </div>
+
+        ) : postsFiltrados.length === 0 ? (
+
+          // SEM POSTS
+
+          <div className={`h-[500px] flex flex-col items-center justify-center text-center border-2 border-dashed rounded-[40px]
+
+          ${
+            darkMode
+              ? "border-zinc-700 bg-zinc-900"
+              : "border-zinc-300 bg-white"
+          }
+          `}>
 
             <div className="w-24 h-24 rounded-3xl bg-zinc-100 flex items-center justify-center mb-8">
 
@@ -463,13 +480,19 @@ export default function App() {
 
             </h2>
 
+            <p className="text-zinc-500 text-xl mb-10">
+
+              Seja o primeiro a publicar nesta categoria!
+
+            </p>
+
             <button
 
               onClick={() =>
                 setAbrirModal(true)
               }
 
-              className="bg-black text-white px-8 py-4 rounded-full font-bold hover:scale-105 transition flex items-center gap-3"
+              className="bg-white border px-8 py-4 rounded-full font-bold hover:scale-105 transition text-black flex items-center gap-3"
             >
 
               <Camera size={18} />
@@ -482,29 +505,50 @@ export default function App() {
 
         ) : (
 
+          // POSTS
+
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
 
             {postsFiltrados.map(
-              (post) => (
+              (post, index) => (
 
                 <div
-                  key={post.id}
+                  key={index}
 
-                  className={`rounded-[35px] overflow-hidden shadow-sm hover:scale-[1.02] transition
+                  className={`rounded-[35px] overflow-hidden relative hover:scale-[1.02] transition shadow-sm
 
                   ${
-                    dark
-                      ? "bg-zinc-950"
+                    darkMode
+                      ? "bg-zinc-900"
                       : "bg-white"
                   }
                   `}
                 >
+
+                  {/* BOTÃO APAGAR */}
+
+                  <button
+
+                    onClick={() =>
+                      apagarPost(index)
+                    }
+
+                    className="absolute top-4 right-4 bg-black/70 hover:bg-red-600 text-white w-10 h-10 rounded-full text-xl z-20 transition"
+                  >
+
+                    ×
+
+                  </button>
+
+                  {/* IMAGEM */}
 
                   <img
                     src={post.imagem}
                     alt=""
                     className="w-full h-[350px] object-cover"
                   />
+
+                  {/* TEXTO */}
 
                   <div className="p-7">
 
@@ -516,16 +560,7 @@ export default function App() {
 
                       </p>
 
-                      <span
-                        className={`px-4 py-2 rounded-full text-sm font-bold
-
-                        ${
-                          dark
-                            ? "bg-zinc-800"
-                            : "bg-zinc-100"
-                        }
-                        `}
-                      >
+                      <span className="bg-zinc-100 text-black px-4 py-2 rounded-full text-sm font-bold">
 
                         {post.categoria}
 
@@ -533,68 +568,11 @@ export default function App() {
 
                     </div>
 
-                    <p
-                      className={`text-lg mb-6
-
-                      ${
-                        dark
-                          ? "text-zinc-400"
-                          : "text-zinc-500"
-                      }
-                      `}
-                    >
+                    <p className="text-zinc-500 text-lg">
 
                       por @{post.nome}
 
                     </p>
-
-                    {/* AÇÕES */}
-
-                    <div className="flex items-center justify-between">
-
-                      <div className="flex items-center gap-5">
-
-                        <button
-
-                          onClick={() =>
-                            curtirPost(post.id)
-                          }
-
-                          className="flex items-center gap-2 hover:scale-110 transition"
-                        >
-
-                          <Heart size={22} />
-
-                          <span>
-
-                            {post.likes}
-
-                          </span>
-
-                        </button>
-
-                        <button className="hover:scale-110 transition">
-
-                          <MessageCircle size={22} />
-
-                        </button>
-
-                      </div>
-
-                      <button
-
-                        onClick={() =>
-                          apagarPost(post.id)
-                        }
-
-                        className="text-red-500 hover:scale-110 transition"
-                      >
-
-                        <Trash2 size={22} />
-
-                      </button>
-
-                    </div>
 
                   </div>
 
@@ -609,24 +587,24 @@ export default function App() {
 
       </section>
 
-      {/* =========================
-         MODAL
-      ========================= */}
+      {/* ==========================================
+          MODAL
+      ========================================== */}
 
       {abrirModal && (
 
         <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 p-6">
 
-          <div
-            className={`w-full max-w-2xl rounded-[40px] p-10 max-h-[90vh] overflow-auto
+          <div className={`w-full max-w-2xl rounded-[40px] p-10 max-h-[90vh] overflow-auto
 
-            ${
-              dark
-                ? "bg-zinc-950"
-                : "bg-white"
-            }
-            `}
-          >
+          ${
+            darkMode
+              ? "bg-zinc-950 text-white"
+              : "bg-white text-black"
+          }
+          `}>
+
+            {/* TOPO */}
 
             <div className="flex items-center justify-between mb-10">
 
@@ -638,7 +616,7 @@ export default function App() {
 
                 </p>
 
-                <h2 className="text-5xl font-black">
+                <h2 className="text-3xl md:text-5xl font-black">
 
                   Publicar foto
 
@@ -663,16 +641,29 @@ export default function App() {
 
             {/* UPLOAD */}
 
-            <label className="h-[280px] border-2 border-dashed border-zinc-300 rounded-[35px] flex flex-col items-center justify-center cursor-pointer mb-10 hover:bg-zinc-50 transition">
+            <label className={`h-[280px] border-2 border-dashed rounded-[35px] flex flex-col items-center justify-center cursor-pointer mb-10 transition
+
+            ${
+              darkMode
+                ? "border-zinc-700 hover:bg-zinc-900"
+                : "border-zinc-300 hover:bg-zinc-50"
+            }
+            `}>
 
               <Camera
                 size={55}
                 className="text-zinc-400 mb-5"
               />
 
-              <p className="text-2xl font-bold text-zinc-700">
+              <p className="text-2xl font-bold">
 
                 Clique para enviar sua foto
+
+              </p>
+
+              <p className="text-zinc-400 mt-3">
+
+                JPG, PNG ou WEBP
 
               </p>
 
@@ -690,12 +681,7 @@ export default function App() {
                 type="file"
                 accept="image/*"
                 className="hidden"
-
-                onChange={(e) =>
-                  setImagem(
-                    e.target.files[0]
-                  )
-                }
+                onChange={pegarImagem}
               />
 
             </label>
@@ -704,69 +690,107 @@ export default function App() {
 
             <div className="space-y-8">
 
-              <input
-                type="text"
+              {/* TITULO */}
 
-                value={titulo}
+              <div>
 
-                onChange={(e) =>
-                  setTitulo(
-                    e.target.value
-                  )
-                }
+                <p className="font-bold text-lg mb-4">
 
-                placeholder="Título"
+                  Título da foto
 
-                className="w-full h-16 border border-zinc-300 rounded-2xl px-6 text-lg bg-transparent"
-              />
+                </p>
 
-              <input
-                type="text"
+                <input
+                  type="text"
 
-                value={nome}
+                  value={titulo}
 
-                onChange={(e) =>
-                  setNome(
-                    e.target.value
-                  )
-                }
+                  onChange={(e) =>
+                    setTitulo(
+                      e.target.value
+                    )
+                  }
 
-                placeholder="Seu nome"
+                  placeholder="Ex: Pôr do sol"
 
-                className="w-full h-16 border border-zinc-300 rounded-2xl px-6 text-lg bg-transparent"
-              />
+                  className="w-full h-16 border border-zinc-300 rounded-2xl px-6 text-lg text-black"
+                />
 
-              <select
+              </div>
 
-                value={categoriaNova}
+              {/* NOME */}
 
-                onChange={(e) =>
-                  setCategoriaNova(
-                    e.target.value
-                  )
-                }
+              <div>
 
-                className="w-full h-16 border border-zinc-300 rounded-2xl px-6 text-lg bg-transparent"
-              >
+                <p className="font-bold text-lg mb-4">
 
-                {categorias
-                  .filter(
-                    (cat) =>
-                      cat !== "Todos"
-                  )
-                  .map((cat) => (
+                  Seu nome
 
-                    <option
-                      key={cat}
-                    >
+                </p>
 
-                      {cat}
+                <input
+                  type="text"
 
-                    </option>
+                  value={nome}
 
-                  ))}
+                  onChange={(e) =>
+                    setNome(
+                      e.target.value
+                    )
+                  }
 
-              </select>
+                  placeholder="Como quer aparecer?"
+
+                  className="w-full h-16 border border-zinc-300 rounded-2xl px-6 text-lg text-black"
+                />
+
+              </div>
+
+              {/* CATEGORIA */}
+
+              <div>
+
+                <p className="font-bold text-lg mb-4">
+
+                  Categoria
+
+                </p>
+
+                <select
+
+                  value={categoriaNova}
+
+                  onChange={(e) =>
+                    setCategoriaNova(
+                      e.target.value
+                    )
+                  }
+
+                  className="w-full h-16 border border-zinc-300 rounded-2xl px-6 text-lg text-black"
+                >
+
+                  {categorias
+                    .filter(
+                      (cat) =>
+                        cat !== "Todos"
+                    )
+                    .map((cat) => (
+
+                      <option
+                        key={cat}
+                      >
+
+                        {cat}
+
+                      </option>
+
+                    ))}
+
+                </select>
+
+              </div>
+
+              {/* BOTÃO */}
 
               <button
 
