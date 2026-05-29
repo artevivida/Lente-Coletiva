@@ -1,16 +1,36 @@
-# React + Vite
+# 📸 Lente Coletiva
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Lente Coletiva é uma plataforma colaborativa de fotografia criada com React + Vite.
 
-Currently, two official plugins are available:
+## ✨ Funcionalidades
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+* Publicar fotos
+* Curtir postagens
+* Comentar
+* Salvar posts
+* Excluir publicações
+* Dark mode
+* Armazenamento local com localStorage
+* Layout responsivo
 
-## React Compiler
+## 🚀 Tecnologias
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+* React
+* Vite
+* Tailwind CSS
+* Lucide React
 
-## Expanding the ESLint configuration
+## 🌐 Site Online
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+https://lente-coletiva.netlify.app
+
+## 📦 Instalação
+
+```bash
+npm install
+npm run dev
+```
+
+## 🖼️ Objetivo
+
+Criar uma revista colaborativa moderna para compartilhar fotografia, arte e criatividade.
