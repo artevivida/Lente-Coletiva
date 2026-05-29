@@ -1,403 +1,815 @@
-import { useEffect, useState } from "react";
-import HTMLFlipBook from "react-pageflip";
+import React, {
+  useEffect,
+  useState,
+} from "react";
+
+import {
+  Camera,
+  Sun,
+  Moon,
+} from "lucide-react";
 
 export default function App() {
 
-  /* TEMAS */
-  const [theme, setTheme] = useState("light");
+  // ==========================================
+  // CATEGORIAS
+  // ==========================================
 
-  const themes = {
-    light:
-      "from-[#f7f7f7] via-[#e9efe9] to-[#dfe8df]",
-    green:
-      "from-[#dff5e2] via-[#eef7ef] to-[#ffffff]",
-    dark:
-      "from-[#101010] via-[#181818] to-[#202020]",
-  };
+  const categorias = [
+    "Todos",
+    "Natureza",
+    "Cidade",
+    "Pessoas",
+    "Arte",
+    "Viagem",
+    "Comida",
+    "Outros",
+  ];
+
+  // ==========================================
+  // STATES
+  // ==========================================
+
+  const [darkMode, setDarkMode] =
+    useState(false);
+
+  const [categoria, setCategoria] =
+    useState("Todos");
+
+  const [posts, setPosts] =
+    useState([]);
+
+  const [loading, setLoading] =
+    useState(true);
+
+  const [abrirModal, setAbrirModal] =
+    useState(false);
+
+  const [imagem, setImagem] =
+    useState(null);
+
+  const [preview, setPreview] =
+    useState("");
+
+  const [titulo, setTitulo] =
+    useState("");
+
+  const [nome, setNome] =
+    useState("");
+
+  const [categoriaNova, setCategoriaNova] =
+    useState("Natureza");
+
+  // ==========================================
+  // LOCAL STORAGE
+  // ==========================================
 
   useEffect(() => {
 
-    const handleScroll = () => {
+    const postsSalvos =
+      localStorage.getItem(
+        "posts-lente"
+      );
 
-      const scroll = window.scrollY;
+    if (postsSalvos) {
 
-      if (scroll < 700) {
-        setTheme("light");
-      } else if (scroll < 1700) {
-        setTheme("green");
-      } else {
-        setTheme("dark");
-      }
-    };
+      setPosts(
+        JSON.parse(postsSalvos)
+      );
+    }
 
-    window.addEventListener("scroll", handleScroll);
-
-    return () => window.removeEventListener("scroll", handleScroll);
+    setTimeout(() => {
+      setLoading(false);
+    }, 1200);
 
   }, []);
 
-  /* POSTS */
-  const [posts, setPosts] = useState([
+  useEffect(() => {
 
-    {
-      image:
-        "https://images.unsplash.com/photo-1509099836639-18ba1795216d?q=80&w=1200&auto=format&fit=crop",
-
-      author: "artevivida",
-
-      text:
-        "sobrevivendo no inferno • estética urbana.",
-    },
-
-  ]);
-
-  /* INPUTS */
-  const [image, setImage] = useState("");
-  const [author, setAuthor] = useState("");
-  const [text, setText] = useState("");
-
-  /* SISTEMA DE CORREÇÃO */
-  function cleanText(content) {
-
-    return content
-      .replace(/prr/gi, "poxa")
-      .replace(/fds/gi, "forte")
-      .replace(/carai/gi, "cara")
-      .replace(/\s+/g, " ")
-      .trim();
-  }
-
-  /* PUBLICAR */
-  function handlePost() {
-
-    if (!image || !author || !text) {
-      alert("Preencha tudo.");
-      return;
-    }
-
-    /* FILTRO 18+ */
-    const banned = [
-      "18+",
-      "sexo",
-      "nude",
-      "porn",
-      "onlyfans",
-      "nsfw",
-    ];
-
-    const blocked = banned.some((word) =>
-      text.toLowerCase().includes(word)
+    localStorage.setItem(
+      "posts-lente",
+      JSON.stringify(posts)
     );
 
-    if (blocked) {
-      alert("Conteúdo não permitido.");
+  }, [posts]);
+
+  // ==========================================
+  // PUBLICAR FOTO
+  // ==========================================
+
+  function enviarFoto() {
+
+    if (
+      !imagem ||
+      !titulo ||
+      !nome
+    ) {
+      alert("preencha tudo");
       return;
     }
 
-    const correctedText = cleanText(text);
+    const nova = {
+
+      imagem: preview,
+
+      titulo,
+
+      nome,
+
+      categoria:
+        categoriaNova,
+    };
 
     setPosts([
-      {
-        image,
-        author,
-        text: correctedText,
-      },
+      nova,
       ...posts,
     ]);
 
-    setImage("");
-    setAuthor("");
-    setText("");
+    setAbrirModal(false);
+
+    setImagem(null);
+
+    setPreview("");
+
+    setTitulo("");
+
+    setNome("");
   }
+
+  // ==========================================
+  // PREVIEW IMAGEM
+  // ==========================================
+
+  function pegarImagem(e) {
+
+    const file =
+      e.target.files[0];
+
+    if (!file) return;
+
+    setImagem(file);
+
+    setPreview(
+      URL.createObjectURL(file)
+    );
+  }
+
+  // ==========================================
+  // APAGAR POST
+  // ==========================================
+
+  function apagarPost(index) {
+
+    const novosPosts =
+      posts.filter(
+        (_, i) => i !== index
+      );
+
+    setPosts(novosPosts);
+  }
+
+  // ==========================================
+  // FILTRO
+  // ==========================================
+
+  const postsFiltrados =
+    categoria === "Todos"
+      ? posts
+      : posts.filter(
+          (post) =>
+            post.categoria ===
+            categoria
+        );
+
+  // ==========================================
+  // HTML
+  // ==========================================
 
   return (
 
-    <div className="min-h-screen overflow-x-hidden relative text-[#111]">
+    <div
+      className={`min-h-screen transition-all duration-500
 
-      {/* FUNDO */}
-      <div
-        className={`fixed inset-0 bg-gradient-to-br ${themes[theme]} transition-all duration-1000`}
-      />
+      ${
+        darkMode
+          ? "bg-[#0a0a0a] text-white"
+          : "bg-[#f5f5f5] text-black"
+      }
+      `}
+    >
 
-      {/* GRID */}
-      <div
-        className="fixed inset-0 opacity-[0.04]"
-        style={{
-          backgroundImage:
-            "linear-gradient(rgba(0,0,0,0.08) 1px, transparent 1px), linear-gradient(90deg, rgba(0,0,0,0.08) 1px, transparent 1px)",
-          backgroundSize: "35px 35px",
-        }}
-      />
+      {/* ==========================================
+          NAVBAR
+      ========================================== */}
 
-      {/* LUZES */}
-      <div className="fixed top-0 left-0 w-[500px] h-[500px] bg-green-300/20 rounded-full blur-[140px]" />
+      <header className={`sticky top-0 z-50 border-b px-6 py-4 flex items-center justify-between backdrop-blur-xl
 
-      <div className="fixed bottom-0 right-0 w-[500px] h-[500px] bg-white rounded-full blur-[180px]" />
+      ${
+        darkMode
+          ? "bg-black/70 border-zinc-800"
+          : "bg-white/70 border-zinc-200"
+      }
+      `}>
 
-      <div className="relative z-10">
+        {/* LOGO */}
 
-        {/* NAVBAR */}
-        <nav className="fixed top-0 left-0 w-full z-50 backdrop-blur-xl bg-white/40 border-b border-black/5">
+        <div className="flex items-center gap-4">
 
-          <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
+          <div className="w-12 h-12 rounded-2xl bg-black text-white flex items-center justify-center">
 
-            <h1 className="uppercase font-black tracking-[0.4em] text-green-700 text-xs">
-              arte vivida
-            </h1>
-
-            <div className="flex gap-6 text-[10px] uppercase tracking-[0.3em] text-black/60">
-
-              <a href="#postar" className="hover:text-green-700 transition">
-                postar
-              </a>
-
-              <a href="#manifesto" className="hover:text-green-700 transition">
-                manifesto
-              </a>
-
-              <a href="#comunidade" className="hover:text-green-700 transition">
-                comunidade
-              </a>
-
-            </div>
+            <Camera size={22} />
 
           </div>
 
-        </nav>
+          <div>
 
-        {/* HERO */}
-        <section className="min-h-screen flex items-center justify-center px-6 relative overflow-hidden">
+            <h1 className="text-2xl md:text-3xl font-black">
 
-          <img
-            src="https://images.unsplash.com/photo-1543059080-f9b1272213d5?q=80&w=1600&auto=format&fit=crop"
-            alt=""
-            className="absolute inset-0 w-full h-full object-cover grayscale opacity-20"
-          />
+              Lente Coletiva
 
-          <div className="absolute inset-0 bg-white/60" />
-
-          <div className="relative z-10 text-center max-w-5xl">
-
-            <p className="uppercase tracking-[0.5em] text-green-700 mb-5 text-xs">
-              revista digital colaborativa
-            </p>
-
-            <h1 className="text-[20vw] md:text-[10vw] leading-none font-black uppercase text-black">
-              ARTE
             </h1>
 
-            <h1 className="text-[20vw] md:text-[10vw] leading-none font-black uppercase text-green-700">
-              VIVIDA
-            </h1>
+            <p className="text-zinc-500 italic text-sm">
 
-            <p className="mt-8 text-black/50 uppercase tracking-[0.3em] text-[10px]">
-              dump cultural • música • fotografia • quebrada
+              revista colaborativa
+
             </p>
 
           </div>
 
-        </section>
+        </div>
 
-        {/* LIVRO */}
-        <section
-          id="postar"
-          className="min-h-screen flex flex-col items-center justify-center px-4 py-24"
-        >
+        {/* BOTÕES */}
 
-          <div className="mb-12 text-center">
+        <div className="flex items-center gap-4">
 
-            <p className="uppercase tracking-[0.4em] text-green-700 mb-3 text-xs">
-              criar publicação
-            </p>
+          {/* DARK MODE */}
 
-            <h2 className="text-5xl md:text-7xl font-black uppercase text-black">
-              dump
-            </h2>
+          <button
 
-          </div>
+            onClick={() =>
+              setDarkMode(!darkMode)
+            }
 
-          <HTMLFlipBook
-            width={420}
-            height={580}
-            showCover={false}
-            mobileScrollSupport={false}
-            clickEventForward={true}
-            usePortrait={true}
-            drawShadow={true}
+            className={`w-12 h-12 rounded-full border flex items-center justify-center transition
+
+            ${
+              darkMode
+                ? "bg-zinc-900 border-zinc-700"
+                : "bg-white border-zinc-300"
+            }
+            `}
           >
 
-            {/* FOTO */}
-            <div className="bg-white text-black p-7 flex flex-col justify-center border border-black/5">
+            {darkMode ? (
+              <Sun size={20} />
+            ) : (
+              <Moon size={20} />
+            )}
 
-              <p className="uppercase tracking-[0.3em] text-green-700 mb-5 text-xs">
-                imagem
-              </p>
+          </button>
 
-              <label className="border border-green-200 rounded-[24px] p-6 bg-[#f4f4f4] cursor-pointer text-center hover:bg-[#ececec] transition">
+          {/* PUBLICAR */}
 
-                <p className="text-green-700 uppercase tracking-[0.3em] text-xs">
-                  escolher imagem
-                </p>
+          <button
 
-                <input
-                  type="file"
-                  accept="image/*"
-                  className="hidden"
-                  onChange={(e) => {
+            onClick={() =>
+              setAbrirModal(true)
+            }
 
-                    const file = e.target.files[0];
+            className="bg-black text-white px-5 md:px-8 py-4 rounded-full font-bold flex items-center gap-3 hover:scale-105 transition"
+          >
 
-                    if (file) {
-                      setImage(URL.createObjectURL(file));
-                    }
-                  }}
-                />
+            <Camera size={18} />
 
-              </label>
+            <span className="hidden md:block">
+              Publicar foto
+            </span>
 
-              {image && (
-                <img
-                  src={image}
-                  alt=""
-                  className="w-full h-[220px] object-cover rounded-[24px] mt-5"
-                />
-              )}
+          </button>
 
-            </div>
+        </div>
 
-            {/* TEXTO */}
-            <div className="bg-[#fafafa] text-black p-7 flex flex-col justify-center border border-black/5">
+      </header>
 
-              <p className="uppercase tracking-[0.3em] text-green-700 mb-5 text-xs">
-                descrição
-              </p>
+      {/* ==========================================
+          HERO
+      ========================================== */}
 
-              <textarea
-                placeholder="Texto / sentimento"
-                value={text}
-                onChange={(e) => setText(e.target.value)}
-                className="w-full bg-white border border-black/10 p-4 outline-none h-40 text-xs rounded-[20px]"
-              />
+      <section className="relative overflow-hidden">
 
-            </div>
+        {/* FORMAS */}
 
-            {/* ARTISTA */}
-            <div className="bg-white text-black p-7 flex flex-col justify-center border border-black/5">
+        <div className="absolute inset-0 opacity-20">
 
-              <p className="uppercase tracking-[0.3em] text-green-700 mb-5 text-xs">
-                artista
-              </p>
+          <div className="absolute top-20 left-20 w-60 h-60 border rounded-full" />
 
-              <input
-                type="text"
-                placeholder="Nome artístico"
-                value={author}
-                onChange={(e) => setAuthor(e.target.value)}
-                className="w-full bg-[#f5f5f5] border border-black/10 p-4 outline-none text-xs rounded-[20px]"
-              />
+          <div className="absolute bottom-20 right-20 w-96 h-96 border rounded-full" />
 
-            </div>
+          <div className="absolute top-40 right-60 w-20 h-20 border rotate-45" />
 
-            {/* FINAL */}
-            <div className="bg-[#f8f8f8] text-black flex flex-col items-center justify-center p-7 border border-black/5">
+        </div>
 
-              <button
-                onClick={handlePost}
-                className="bg-green-700 text-white px-10 py-3 uppercase tracking-[0.3em] text-xs rounded-full hover:scale-105 transition"
-              >
-                Publicar
-              </button>
+        {/* TEXTO */}
 
-            </div>
+        <div className="relative max-w-6xl mx-auto px-6 py-24 md:py-32 text-center">
 
-          </HTMLFlipBook>
+          <p className="uppercase tracking-[0.4em] text-sm mb-6 text-zinc-500">
 
-        </section>
+            revista colaborativa
 
-        {/* MANIFESTO */}
-        <section
-          id="manifesto"
-          className="py-32 px-6 border-y border-black/5"
-        >
+          </p>
 
-          <div className="max-w-4xl mx-auto text-center">
+          <h1 className="text-5xl md:text-7xl font-black mb-6">
 
-            <p className="uppercase tracking-[0.4em] text-green-700 mb-6 text-xs">
-              manifesto
-            </p>
+            Lente{" "}
 
-            <h2 className="text-4xl md:text-7xl font-black uppercase leading-tight text-black">
+            <span className="font-light italic">
 
-              arte nasce
-              <span className="text-green-700">
-                {" "}onde sobrevivem sonhos.
-              </span>
+              Coletiva
 
-            </h2>
+            </span>
 
-            <p className="text-black/60 leading-8 mt-10 text-sm md:text-base">
+          </h1>
 
-              Uma revista colaborativa criada para transformar
-              vivências em estética digital.
+          <p className={`text-xl md:text-3xl max-w-4xl mx-auto leading-relaxed
 
-            </p>
+          ${
+            darkMode
+              ? "text-zinc-400"
+              : "text-zinc-600"
+          }
+          `}>
 
-          </div>
+            Um espaço aberto para todos compartilharem seus olhares.
+            Envie sua foto e faça parte da nossa revista.
 
-        </section>
+          </p>
 
-        {/* COMUNIDADE */}
-        <section
-          id="comunidade"
-          className="px-5 md:px-16 py-24"
-        >
+          <button
 
-          <div className="mb-14">
+            onClick={() =>
+              setAbrirModal(true)
+            }
 
-            <p className="uppercase tracking-[0.4em] text-black/50 mb-3 text-xs">
-              comunidade
-            </p>
+            className="mt-12 bg-black text-white px-10 py-5 rounded-full text-lg md:text-2xl font-bold hover:scale-105 transition flex items-center gap-4 mx-auto"
+          >
 
-            <h2 className="text-5xl md:text-7xl font-black uppercase text-black">
-              publicações
-            </h2>
+            <Camera size={24} />
 
-          </div>
+            Publicar minha foto
 
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-7">
+          </button>
 
-            {posts.map((post, index) => (
+          <p className="mt-8 text-zinc-500">
+
+            {posts.length} fotos publicadas pela comunidade
+
+          </p>
+
+        </div>
+
+      </section>
+
+      {/* ==========================================
+          CATEGORIAS
+      ========================================== */}
+
+      <div className={`sticky top-[88px] z-30 border-y px-6 py-5
+
+      ${
+        darkMode
+          ? "bg-[#0a0a0a] border-zinc-800"
+          : "bg-[#f5f5f5] border-zinc-200"
+      }
+      `}>
+
+        <div className="flex gap-4 overflow-auto">
+
+          {categorias.map((cat) => (
+
+            <button
+              key={cat}
+
+              onClick={() =>
+                setCategoria(cat)
+              }
+
+              className={`px-6 py-3 rounded-full font-bold whitespace-nowrap transition
+
+              ${
+                categoria === cat
+
+                ? "bg-black text-white"
+
+                : darkMode
+
+                ? "bg-zinc-900 text-zinc-300 hover:bg-zinc-800"
+
+                : "bg-zinc-200 text-zinc-700 hover:bg-zinc-300"
+              }
+              `}
+            >
+
+              {cat}
+
+            </button>
+
+          ))}
+
+        </div>
+
+      </div>
+
+      {/* ==========================================
+          POSTS
+      ========================================== */}
+
+      <section className="max-w-7xl mx-auto p-6">
+
+        {/* LOADING */}
+
+        {loading ? (
+
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+
+            {[1,2,3].map((item) => (
+
               <div
-                key={index}
-                className="overflow-hidden rounded-[28px] border border-black/5 bg-white/70 backdrop-blur-xl hover:-translate-y-2 transition duration-500 shadow-lg"
-              >
+                key={item}
 
-                <img
-                  src={post.image}
-                  alt=""
-                  className="w-full h-[260px] object-cover"
-                />
+                className={`h-[420px] rounded-[35px] animate-pulse
 
-                <div className="p-5">
+                ${
+                  darkMode
+                    ? "bg-zinc-900"
+                    : "bg-zinc-200"
+                }
+                `}
+              />
 
-                  <p className="uppercase text-[10px] tracking-[0.3em] text-green-700">
-                    @{post.author}
-                  </p>
-
-                  <p className="text-xs text-black/80 mt-4 leading-6">
-                    {post.text}
-                  </p>
-
-                </div>
-
-              </div>
             ))}
 
           </div>
 
-        </section>
+        ) : postsFiltrados.length === 0 ? (
 
-      </div>
+          // SEM POSTS
+
+          <div className={`h-[500px] flex flex-col items-center justify-center text-center border-2 border-dashed rounded-[40px]
+
+          ${
+            darkMode
+              ? "border-zinc-700 bg-zinc-900"
+              : "border-zinc-300 bg-white"
+          }
+          `}>
+
+            <div className="w-24 h-24 rounded-3xl bg-zinc-100 flex items-center justify-center mb-8">
+
+              <Camera
+                size={42}
+                className="text-zinc-400"
+              />
+
+            </div>
+
+            <h2 className="text-4xl font-bold mb-4">
+
+              Nenhuma foto ainda
+
+            </h2>
+
+            <p className="text-zinc-500 text-xl mb-10">
+
+              Seja o primeiro a publicar nesta categoria!
+
+            </p>
+
+            <button
+
+              onClick={() =>
+                setAbrirModal(true)
+              }
+
+              className="bg-white border px-8 py-4 rounded-full font-bold hover:scale-105 transition text-black flex items-center gap-3"
+            >
+
+              <Camera size={18} />
+
+              Publicar foto
+
+            </button>
+
+          </div>
+
+        ) : (
+
+          // POSTS
+
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+
+            {postsFiltrados.map(
+              (post, index) => (
+
+                <div
+                  key={index}
+
+                  className={`rounded-[35px] overflow-hidden relative hover:scale-[1.02] transition shadow-sm
+
+                  ${
+                    darkMode
+                      ? "bg-zinc-900"
+                      : "bg-white"
+                  }
+                  `}
+                >
+
+                  {/* BOTÃO APAGAR */}
+
+                  <button
+
+                    onClick={() =>
+                      apagarPost(index)
+                    }
+
+                    className="absolute top-4 right-4 bg-black/70 hover:bg-red-600 text-white w-10 h-10 rounded-full text-xl z-20 transition"
+                  >
+
+                    ×
+
+                  </button>
+
+                  {/* IMAGEM */}
+
+                  <img
+                    src={post.imagem}
+                    alt=""
+                    className="w-full h-[350px] object-cover"
+                  />
+
+                  {/* TEXTO */}
+
+                  <div className="p-7">
+
+                    <div className="flex items-center justify-between mb-5">
+
+                      <p className="font-black text-xl">
+
+                        {post.titulo}
+
+                      </p>
+
+                      <span className="bg-zinc-100 text-black px-4 py-2 rounded-full text-sm font-bold">
+
+                        {post.categoria}
+
+                      </span>
+
+                    </div>
+
+                    <p className="text-zinc-500 text-lg">
+
+                      por @{post.nome}
+
+                    </p>
+
+                  </div>
+
+                </div>
+
+              )
+            )}
+
+          </div>
+
+        )}
+
+      </section>
+
+      {/* ==========================================
+          MODAL
+      ========================================== */}
+
+      {abrirModal && (
+
+        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 p-6">
+
+          <div className={`w-full max-w-2xl rounded-[40px] p-10 max-h-[90vh] overflow-auto
+
+          ${
+            darkMode
+              ? "bg-zinc-950 text-white"
+              : "bg-white text-black"
+          }
+          `}>
+
+            {/* TOPO */}
+
+            <div className="flex items-center justify-between mb-10">
+
+              <div>
+
+                <p className="uppercase tracking-[0.3em] text-sm text-zinc-500 mb-2">
+
+                  nova publicação
+
+                </p>
+
+                <h2 className="text-3xl md:text-5xl font-black">
+
+                  Publicar foto
+
+                </h2>
+
+              </div>
+
+              <button
+
+                onClick={() =>
+                  setAbrirModal(false)
+                }
+
+                className="text-5xl leading-none"
+              >
+
+                ×
+
+              </button>
+
+            </div>
+
+            {/* UPLOAD */}
+
+            <label className={`h-[280px] border-2 border-dashed rounded-[35px] flex flex-col items-center justify-center cursor-pointer mb-10 transition
+
+            ${
+              darkMode
+                ? "border-zinc-700 hover:bg-zinc-900"
+                : "border-zinc-300 hover:bg-zinc-50"
+            }
+            `}>
+
+              <Camera
+                size={55}
+                className="text-zinc-400 mb-5"
+              />
+
+              <p className="text-2xl font-bold">
+
+                Clique para enviar sua foto
+
+              </p>
+
+              <p className="text-zinc-400 mt-3">
+
+                JPG, PNG ou WEBP
+
+              </p>
+
+              {imagem && (
+
+                <p className="mt-5 text-green-700 font-bold">
+
+                  {imagem.name}
+
+                </p>
+
+              )}
+
+              <input
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={pegarImagem}
+              />
+
+            </label>
+
+            {/* INPUTS */}
+
+            <div className="space-y-8">
+
+              {/* TITULO */}
+
+              <div>
+
+                <p className="font-bold text-lg mb-4">
+
+                  Título da foto
+
+                </p>
+
+                <input
+                  type="text"
+
+                  value={titulo}
+
+                  onChange={(e) =>
+                    setTitulo(
+                      e.target.value
+                    )
+                  }
+
+                  placeholder="Ex: Pôr do sol"
+
+                  className="w-full h-16 border border-zinc-300 rounded-2xl px-6 text-lg text-black"
+                />
+
+              </div>
+
+              {/* NOME */}
+
+              <div>
+
+                <p className="font-bold text-lg mb-4">
+
+                  Seu nome
+
+                </p>
+
+                <input
+                  type="text"
+
+                  value={nome}
+
+                  onChange={(e) =>
+                    setNome(
+                      e.target.value
+                    )
+                  }
+
+                  placeholder="Como quer aparecer?"
+
+                  className="w-full h-16 border border-zinc-300 rounded-2xl px-6 text-lg text-black"
+                />
+
+              </div>
+
+              {/* CATEGORIA */}
+
+              <div>
+
+                <p className="font-bold text-lg mb-4">
+
+                  Categoria
+
+                </p>
+
+                <select
+
+                  value={categoriaNova}
+
+                  onChange={(e) =>
+                    setCategoriaNova(
+                      e.target.value
+                    )
+                  }
+
+                  className="w-full h-16 border border-zinc-300 rounded-2xl px-6 text-lg text-black"
+                >
+
+                  {categorias
+                    .filter(
+                      (cat) =>
+                        cat !== "Todos"
+                    )
+                    .map((cat) => (
+
+                      <option
+                        key={cat}
+                      >
+
+                        {cat}
+
+                      </option>
+
+                    ))}
+
+                </select>
+
+              </div>
+
+              {/* BOTÃO */}
+
+              <button
+
+                onClick={enviarFoto}
+
+                className="w-full h-16 bg-black text-white rounded-2xl text-xl font-black hover:scale-[1.01] transition"
+              >
+
+                Publicar foto
+
+              </button>
+
+            </div>
+
+          </div>
+
+        </div>
+
+      )}
 
     </div>
   );
